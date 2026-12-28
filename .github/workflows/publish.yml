@@ -63,7 +63,7 @@ jobs:
           if [ "$status" -eq 0 ]; then
             exit 0
           fi
-          if grep -qE 'E_STAGE_REQUIRED|staging area|stage publish' "$RUNNER_TEMP/npm-publish.log"; then
+          if grep -qE 'E_STAGE_REQUIRED|staging area|stage publish|OIDC permission denied' "$RUNNER_TEMP/npm-publish.log"; then
             echo "This trusted publisher is currently limited to staged publishing; staging the release for maintainer approval."
             npm stage publish --provenance --access public --tag latest --registry=https://registry.npmjs.org
             exit $?
