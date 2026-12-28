@@ -6,6 +6,7 @@ import path from "node:path";
 import { createEngine } from "../lib/engine.js";
 import { createFetchWrapper, VlessProxyError } from "../lib/proxy-fetch.js";
 import { DEFAULT_MIRROR } from "../lib/config.js";
+import { TrafficStore } from "../lib/traffic-store.js";
 import { findTestCore, startTargetServer, startTestVlessServer } from "./helpers.mjs";
 
 const UUID = "11111111-1111-4111-8111-111111111111";
@@ -34,13 +35,16 @@ test("real Xray VLESS round trip: JSON POST, streaming SSE, probe, fail-closed",
       assert.ok(status.localPort > 0);
       assert.equal(status.node.security, security === "tls" ? "tls" : "none");
       assert.equal(engine.getAgent() !== null, true);
+      const ledger = new TrafficStore({ dir: path.join(root, `traffic-${security}`), flushDelayMs: 60_000 });
+      st.after(async () => { await ledger.dispose().catch(() => {}); });
 
       const wrapper = createFetchWrapper({
         originalFetch: (input, init) => fetch(input, init),
         resolveRoute: () => {
           const agent = engine.getAgent();
-          return agent ? { agent } : { error: new VlessProxyError("not ready"), getAgent: () => null };
+          return agent ? { agent, nodeLabel: status.node.remark } : { error: new VlessProxyError("not ready"), getAgent: () => null };
         },
+        traffic: ledger,
       });
 
       const before = target.requests.length;
@@ -89,6 +93,30 @@ test("real Xray VLESS round trip: JSON POST, streaming SSE, probe, fail-closed",
       assert.match(text, /data: \[DONE\]/);
       assert.ok(endedAt - firstReadAt >= 60, "response arrived as a delayed stream rather than an instantly complete body");
 
+      const traffic = ledger.query({ days: 7 });
+      assert.equal(traffic.summary.requests, 3);
+      assert.equal(traffic.summary.success, 3);
+      assert.equal(traffic.summary.errors, 0);
+      assert.equal(traffic.summary.successRate, 1);
+      assert.ok(traffic.summary.uploadBytes > 0);
+      assert.ok(traffic.summary.downloadBytes > 0);
+      assert.equal(traffic.hosts[0].host, `127.0.0.1:${target.port}`);
+      const echo = traffic.entries.find((entry) => entry.path === "/echo");
+      assert.ok(echo);
+      assert.equal(echo.method, "POST");
+      assert.equal(echo.status, 200);
+      assert.equal(echo.node, status.node.remark);
+      assert.equal(echo.url, `${target.url}/echo`);
+      assert.equal(echo.uploadBytes, Buffer.byteLength(JSON.stringify({ hello: "vless", security })));
+      assert.ok(echo.downloadBytes > 0);
+      assert.ok(echo.durationMs >= echo.headersMs);
+      const sseRecord = traffic.entries.find((entry) => entry.path === "/sse");
+      assert.ok(sseRecord);
+      assert.equal(sseRecord.streaming, true);
+      assert.ok(sseRecord.downloadBytes > 0);
+      assert.equal(JSON.stringify(traffic).includes("through-vless"), false);
+      assert.equal(JSON.stringify(traffic).includes("request-body"), false);
+
       const probe = await engine.probe({ node: server.uri, probeUrl: `${target.url}/probe`, mirror: DEFAULT_MIRROR });
       assert.equal(probe.ok, true, probe.error);
       assert.equal(probe.status, 200);
@@ -109,6 +137,10 @@ test("real Xray VLESS round trip: JSON POST, streaming SSE, probe, fail-closed",
       const direct = await fetch(`${target.url}/direct-proof`);
       assert.equal(direct.status, 200);
       await direct.text();
+      const afterFailure = ledger.query({ days: 7 });
+      assert.ok(afterFailure.summary.requests >= 4, "failed proxied attempt must be recorded");
+      assert.ok(afterFailure.summary.errors >= 1);
+      assert.equal(afterFailure.summary.success, 3, "direct fallback proof must not be recorded as proxied traffic");
 
       const off = await engine.dispose();
       assert.equal(off.phase, "off");

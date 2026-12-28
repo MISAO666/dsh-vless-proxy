@@ -10,6 +10,7 @@ window.__ModuleLoader__.load({
 
     const NS = "vless-proxy";
     const API = "/_dsh/vless-proxy";
+    const TRAFFIC_API = `${API}/traffic`;
     const HEADER = "X-DSH-VLESS-Proxy";
 
     const zh = {
@@ -89,6 +90,65 @@ window.__ModuleLoader__.load({
       footerTitle: "代理范围",
       footerScope: "仅代理 DSH Host 进程发起的公网 HTTP(S) API 请求（模型调用、模型发现等）。右侧浏览器页面与 web_fetch 工具不走此代理。",
       footerSafety: "节点链接中的 UUID、公钥等凭据不会由设置接口回传，也不会写入诊断日志；配置文件位于本机 DSH 数据目录。",
+      tabProxy: "代理设置",
+      tabTraffic: "流量记录",
+      trafficSubtitle: "统计经 VLESS 代理转发的 API 请求，自动保留最近 7 天。仅记录元数据，不保存请求头、请求体或响应体。",
+      trafficLoading: "正在加载流量记录…",
+      trafficRefresh: "刷新",
+      trafficRefreshing: "刷新中…",
+      trafficUpdated: "更新于 {time}",
+      trafficAuto: "每 5 秒自动刷新",
+      statRequests: "请求数",
+      statSuccess: "成功率",
+      statUpload: "上行流量",
+      statDownload: "下行流量",
+      statRequestsSub: "成功 {success} · 失败 {errors}",
+      statSuccessSub: "{success} / {requests} 次成功",
+      statUploadSub: "请求体字节",
+      unknownUploadNote: "其中 {count} 个流式请求的上行字节未知",
+      statDownloadSub: "响应体字节（含流式）",
+      trafficNoData: "—",
+      chartTitle: "近 7 天流量趋势",
+      chartSubtitle: "按天汇总上行 / 下行字节",
+      legendUpload: "上行",
+      legendDownload: "下行",
+      chartEmpty: "近 7 天暂无代理请求记录",
+      chartRequests: "{count} 次请求",
+      chartTotal: "合计 {total}",
+      hostsTitle: "目标主机 Top 5",
+      hostsSubtitle: "按总流量排序",
+      hostsEmpty: "暂无目标主机数据",
+      hostRequests: "{count} 次请求",
+      hostError: "失败 {count}",
+      logsTitle: "请求记录",
+      logsCount: "显示 {shown} / {total} 条",
+      logsHint: "保留最近 7 天；列表最多加载最近 {limit} 条，统计和图表覆盖全部记录。",
+      logsTruncated: "仅显示最近 {shown} 条，共 {total} 条。",
+      filterPlaceholder: "筛选主机、路径、方法或状态…",
+      filterAll: "全部",
+      filterOk: "成功",
+      filterErr: "失败",
+      logsEmpty: "暂无流量记录。启用 VLESS 代理并发送 API 请求后，这里会出现记录。",
+      logsNoMatch: "没有符合筛选条件的记录。",
+      clearTraffic: "清空记录",
+      confirmClear: "确认清空",
+      clearing: "正在清空…",
+      cleared: "流量记录已清空。",
+      clearFailed: "清空失败：{error}",
+      trafficLoadFailed: "加载流量记录失败：{error}",
+      durationLabel: "耗时",
+      streamingLabel: "流式响应",
+      uploadLabel: "上行",
+      downloadLabel: "下行",
+      totalLabel: "总流量",
+      nodeLabel: "节点",
+      timeLabel: "时间",
+      urlLabel: "URL",
+      errorLabel: "错误",
+      statusSuccess: "成功",
+      statusFailed: "失败",
+      unknownNode: "未知节点",
+      unknownValue: "未知",
     };
 
     const en = {
@@ -168,6 +228,65 @@ window.__ModuleLoader__.load({
       footerTitle: "Scope",
       footerScope: "Only public HTTP(S) API requests made by the DSH Host process (model calls, discovery, and similar). The browser pane and the web_fetch tool do not use this proxy.",
       footerSafety: "Credentials such as UUID and public keys are never returned by the settings API or written to diagnostic logs. The config file lives in the local DSH data directory.",
+      tabProxy: "Proxy settings",
+      tabTraffic: "Traffic",
+      trafficSubtitle: "Usage for API requests forwarded through VLESS, retained for the last seven days. Metadata only: headers, request bodies, and response bodies are never stored.",
+      trafficLoading: "Loading traffic records…",
+      trafficRefresh: "Refresh",
+      trafficRefreshing: "Refreshing…",
+      trafficUpdated: "Updated {time}",
+      trafficAuto: "Refreshes every 5 seconds",
+      statRequests: "Requests",
+      statSuccess: "Success rate",
+      statUpload: "Upload",
+      statDownload: "Download",
+      statRequestsSub: "{success} succeeded · {errors} failed",
+      statSuccessSub: "{success} / {requests} succeeded",
+      statUploadSub: "Request body bytes",
+      unknownUploadNote: "{count} streamed upload(s) have unknown byte length",
+      statDownloadSub: "Response bytes, including streams",
+      trafficNoData: "—",
+      chartTitle: "Seven-day traffic",
+      chartSubtitle: "Daily upload and download bytes",
+      legendUpload: "Upload",
+      legendDownload: "Download",
+      chartEmpty: "No proxied requests in the last seven days",
+      chartRequests: "{count} requests",
+      chartTotal: "Total {total}",
+      hostsTitle: "Top 5 target hosts",
+      hostsSubtitle: "Sorted by total traffic",
+      hostsEmpty: "No target host data yet",
+      hostRequests: "{count} requests",
+      hostError: "{count} failed",
+      logsTitle: "Request records",
+      logsCount: "Showing {shown} of {total}",
+      logsHint: "Retained for seven days. The list loads up to the latest {limit}; totals and charts cover every retained record.",
+      logsTruncated: "Showing the latest {shown} of {total} records.",
+      filterPlaceholder: "Filter by host, path, method, or status…",
+      filterAll: "All",
+      filterOk: "Success",
+      filterErr: "Failed",
+      logsEmpty: "No traffic yet. Enable the VLESS proxy and make an API request to see records here.",
+      logsNoMatch: "No records match the current filters.",
+      clearTraffic: "Clear records",
+      confirmClear: "Confirm clear",
+      clearing: "Clearing…",
+      cleared: "Traffic records cleared.",
+      clearFailed: "Could not clear traffic: {error}",
+      trafficLoadFailed: "Could not load traffic: {error}",
+      durationLabel: "Duration",
+      streamingLabel: "Streaming response",
+      uploadLabel: "Upload",
+      downloadLabel: "Download",
+      totalLabel: "Total traffic",
+      nodeLabel: "Node",
+      timeLabel: "Time",
+      urlLabel: "URL",
+      errorLabel: "Error",
+      statusSuccess: "Success",
+      statusFailed: "Failed",
+      unknownNode: "Unknown node",
+      unknownValue: "Unknown",
     };
 
     const css = [
@@ -245,9 +364,89 @@ window.__ModuleLoader__.load({
       ".vlx-details{border-top:1px solid var(--dsw-alias-border-l2);padding-top:11px}",
       ".vlx-details summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary)}",
       ".vlx-details .vlx-log{margin-top:9px}",
+      ".vlx-tabs{display:flex;gap:2px;border-bottom:1px solid var(--dsw-alias-border-l2);margin-top:-2px}",
+      ".vlx-tab{appearance:none;border:none;background:none;cursor:pointer;font:inherit;font-size:13px;padding:8px 15px;color:var(--dsw-alias-label-secondary);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .14s,border-color .14s}",
+      ".vlx-tab:hover{color:var(--dsw-alias-label-primary)}",
+      ".vlx-tab.on{color:var(--dsw-alias-label-primary);font-weight:650;border-bottom-color:var(--dsw-alias-brand-primary)}",
+      ".vlx-traffic{display:flex;flex-direction:column;gap:14px}",
+      ".vlx-traffic-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:2px 2px 0}",
+      ".vlx-traffic-heading{display:flex;flex-direction:column;gap:4px;min-width:0}",
+      ".vlx-traffic-heading h3{margin:0;font-size:15px;font-weight:650;color:var(--dsw-alias-label-primary)}",
+      ".vlx-traffic-heading p{margin:0;font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary)}",
+      ".vlx-traffic-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}",
+      ".vlx-traffic-meta{font-size:11px;color:var(--dsw-alias-label-secondary);white-space:nowrap}",
+      ".vlx-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}",
+      ".vlx-stat{position:relative;display:flex;flex-direction:column;gap:3px;padding:12px 13px 11px 15px;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-layer-1);overflow:hidden;min-width:0}",
+      ".vlx-stat::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--vlx-stat-color,var(--dsw-alias-brand-primary))}",
+      ".vlx-stat.upload{--vlx-stat-color:var(--dsw-alias-state-warn-primary)}",
+      ".vlx-stat.download{--vlx-stat-color:var(--dsw-alias-brand-primary)}",
+      ".vlx-stat.success{--vlx-stat-color:var(--dsw-alias-state-success-primary)}",
+      ".vlx-stat-label{font-size:11px;color:var(--dsw-alias-label-secondary)}",
+      ".vlx-stat-value{font-size:20px;line-height:1.2;font-weight:650;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}",
+      ".vlx-stat-sub{font-size:10.5px;color:var(--dsw-alias-label-secondary);line-height:1.45;overflow-wrap:anywhere}",
+      ".vlx-traffic-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:10px}",
+      ".vlx-chart-card{display:flex;flex-direction:column;gap:10px;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;padding:13px 14px;background:var(--dsw-alias-bg-layer-1);min-width:0}",
+      ".vlx-chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}",
+      ".vlx-chart-title{font-size:12.5px;font-weight:650;color:var(--dsw-alias-label-primary)}",
+      ".vlx-chart-sub{font-size:10.5px;color:var(--dsw-alias-label-secondary)}",
+      ".vlx-chart-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:10.5px;color:var(--dsw-alias-label-secondary)}",
+      ".vlx-legend-item{display:inline-flex;align-items:center;gap:5px}",
+      ".vlx-legend-dot{display:inline-block;width:8px;height:8px;border-radius:3px}",
+      ".vlx-legend-dot.upload{background:var(--dsw-alias-state-warn-primary)}",
+      ".vlx-legend-dot.download{background:var(--dsw-alias-brand-primary)}",
+      ".vlx-chart-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;align-items:stretch;height:172px;padding-top:3px}",
+      ".vlx-day-col{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;height:100%}",
+      ".vlx-day-value{font-size:9.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap;min-height:13px;font-variant-numeric:tabular-nums}",
+      ".vlx-day-track{flex:1;width:100%;max-width:34px;display:flex;align-items:flex-end;background:color-mix(in srgb,var(--dsw-alias-border-l2) 32%,transparent);border-radius:7px;overflow:hidden}",
+      ".vlx-day-stack{width:100%;display:flex;flex-direction:column;border-radius:6px 6px 3px 3px;overflow:hidden;transition:height .25s ease}",
+      ".vlx-day-seg{width:100%;display:block}",
+      ".vlx-day-seg.upload{background:var(--dsw-alias-state-warn-primary)}",
+      ".vlx-day-seg.download{background:var(--dsw-alias-brand-primary)}",
+      ".vlx-day-label{font-size:10px;color:var(--dsw-alias-label-secondary);white-space:nowrap;font-variant-numeric:tabular-nums}",
+      ".vlx-host-list{display:flex;flex-direction:column;gap:9px}",
+      ".vlx-host-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center}",
+      ".vlx-host-name{font-family:var(--dsw-font-mono,ui-monospace,'Cascadia Code',Consolas,monospace);font-size:11px;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".vlx-host-value{font-size:10.5px;color:var(--dsw-alias-label-secondary);white-space:nowrap;font-variant-numeric:tabular-nums}",
+      ".vlx-host-track{grid-column:1/-1;height:7px;border-radius:999px;background:var(--dsw-alias-bg-base);overflow:hidden}",
+      ".vlx-host-fill{height:100%;border-radius:999px;background:var(--dsw-alias-brand-primary);transition:width .3s ease}",
+      ".vlx-chart-empty{display:flex;align-items:center;justify-content:center;min-height:120px;border:1px dashed var(--dsw-alias-border-l2);border-radius:10px;padding:20px;text-align:center;font-size:11.5px;color:var(--dsw-alias-label-secondary)}",
+      ".vlx-logs-card{display:flex;flex-direction:column;gap:11px;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;padding:13px 14px;background:var(--dsw-alias-bg-layer-1);min-width:0}",
+      ".vlx-logs-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}",
+      ".vlx-logs-title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}",
+      ".vlx-logs-title b{font-size:12.5px;font-weight:650;color:var(--dsw-alias-label-primary)}",
+      ".vlx-logs-title span{font-size:10.5px;color:var(--dsw-alias-label-secondary)}",
+      ".vlx-log-filters{display:flex;gap:7px;align-items:center;flex-wrap:wrap}",
+      ".vlx-filter-input,.vlx-filter-select{box-sizing:border-box;height:30px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);border:1px solid var(--dsw-alias-border-l2);border-radius:8px;padding:0 9px;font:inherit;font-size:11.5px;outline:none}",
+      ".vlx-filter-input{flex:1 1 190px;min-width:0}",
+      ".vlx-filter-input:focus,.vlx-filter-select:focus{border-color:var(--dsw-alias-brand-primary)}",
+      ".vlx-traffic-list{display:flex;flex-direction:column;gap:5px}",
+      ".vlx-traffic-item{border:1px solid var(--dsw-alias-border-l2);border-left:3px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-base);overflow:hidden}",
+      ".vlx-traffic-item.ok{border-left-color:var(--dsw-alias-state-success-primary)}",
+      ".vlx-traffic-item.err{border-left-color:var(--dsw-alias-state-error-primary)}",
+      ".vlx-traffic-summary{appearance:none;box-sizing:border-box;width:100%;border:none;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;display:grid;grid-template-columns:58px 48px minmax(0,1fr) 46px 66px 72px;gap:8px;align-items:center;padding:8px 10px}",
+      ".vlx-traffic-summary:hover,.vlx-traffic-summary:focus-visible{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 6%,transparent);outline:none}",
+      ".vlx-traffic-time{font-size:10.5px;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}",
+      ".vlx-traffic-method{display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;letter-spacing:.03em;color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l2);border-radius:5px;padding:1px 5px;white-space:nowrap}",
+      ".vlx-traffic-target{display:flex;flex-direction:column;gap:1px;min-width:0}",
+      ".vlx-traffic-host{font-size:11.5px;font-weight:600;color:var(--dsw-alias-label-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".vlx-traffic-path{font-size:10px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--dsw-font-mono,ui-monospace,'Cascadia Code',Consolas,monospace)}",
+      ".vlx-traffic-status{font-size:11px;font-weight:650;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}",
+      ".vlx-traffic-status.ok{color:var(--dsw-alias-state-success-primary)}",
+      ".vlx-traffic-status.err{color:var(--dsw-alias-state-error-primary)}",
+      ".vlx-traffic-metric{font-size:10.5px;color:var(--dsw-alias-label-secondary);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}",
+      ".vlx-traffic-detail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 14px;padding:11px 12px 12px;border-top:1px dashed var(--dsw-alias-border-l2);background:color-mix(in srgb,var(--dsw-alias-bg-layer-2) 60%,transparent)}",
+      ".vlx-detail-row{display:flex;flex-direction:column;gap:2px;min-width:0}",
+      ".vlx-detail-row.full{grid-column:1/-1}",
+      ".vlx-detail-label{font-size:10px;color:var(--dsw-alias-label-secondary)}",
+      ".vlx-detail-value{font-size:11.5px;line-height:1.5;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere}",
+      ".vlx-detail-value.mono{font-family:var(--dsw-font-mono,ui-monospace,'Cascadia Code',Consolas,monospace);font-size:10.5px}",
+      ".vlx-detail-value.err{color:var(--dsw-alias-state-error-primary)}",
+      ".vlx-traffic-empty{display:flex;align-items:center;justify-content:center;min-height:110px;padding:22px;text-align:center;border:1px dashed var(--dsw-alias-border-l2);border-radius:10px;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1.65}",
+      ".vlx-traffic-note{font-size:10.5px;color:var(--dsw-alias-label-secondary);line-height:1.55}",
       ".vlx-foot{display:flex;flex-direction:column;gap:5px;padding:0 2px;color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:1.65}",
       ".vlx-foot b{color:var(--dsw-alias-label-primary);font-weight:600}",
-      "@media(max-width:560px){.vlx-card{padding:13px}.vlx-title{font-size:18px}.vlx-actions .vlx-btn{flex:1 1 auto}.vlx-node-row{flex-direction:column;align-items:stretch}.vlx-node-actions{justify-content:flex-start}}",
+      "@media(max-width:760px){.vlx-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vlx-traffic-grid{grid-template-columns:minmax(0,1fr)}}",
+      "@media(max-width:560px){.vlx-card{padding:13px}.vlx-title{font-size:18px}.vlx-actions .vlx-btn{flex:1 1 auto}.vlx-node-row{flex-direction:column;align-items:stretch}.vlx-node-actions{justify-content:flex-start}.vlx-traffic-summary{grid-template-columns:52px 46px minmax(0,1fr) 44px}.vlx-traffic-metric{display:none}.vlx-traffic-detail{grid-template-columns:minmax(0,1fr)}.vlx-chart-bars{gap:3px}}",
     ].join("");
 
     function format(template, vars) {
@@ -265,6 +464,292 @@ window.__ModuleLoader__.load({
       try { body = await response.json(); } catch { throw new Error(`HTTP ${response.status}`); }
       if (!response.ok || !body || body.ok === false) throw new Error(String((body && body.error) || `HTTP ${response.status}`));
       return body;
+    }
+
+    function formatBytes(bytes) {
+      const value = Number(bytes);
+      if (!Number.isFinite(value) || value <= 0) return "0 B";
+      if (value < 1024) return `${Math.round(value)} B`;
+      const units = ["KB", "MB", "GB", "TB"];
+      let amount = value / 1024;
+      let unit = 0;
+      while (amount >= 1024 && unit < units.length - 1) { amount /= 1024; unit += 1; }
+      const digits = amount >= 100 ? 0 : amount >= 10 ? 1 : 2;
+      return `${amount.toFixed(digits)} ${units[unit]}`;
+    }
+
+    function formatDuration(ms) {
+      const value = Math.max(0, Number(ms) || 0);
+      if (value < 1000) return `${Math.round(value)} ms`;
+      return `${(value / 1000).toFixed(value < 10000 ? 2 : 1)} s`;
+    }
+
+    function formatClock(ts) {
+      if (!ts) return "—";
+      try {
+        return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+      } catch { return "—"; }
+    }
+
+    function formatDateTime(ts) {
+      try {
+        return new Date(ts).toLocaleString([], { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+      } catch { return String(ts || ""); }
+    }
+
+    function TrafficPanel({ t }) {
+      const [state, setState] = useState({ loaded: false, error: "", data: null });
+      const [refreshing, setRefreshing] = useState(false);
+      const [filter, setFilter] = useState("");
+      const [statusFilter, setStatusFilter] = useState("all");
+      const [expandedId, setExpandedId] = useState(null);
+      const [clearConfirm, setClearConfirm] = useState(false);
+      const [clearing, setClearing] = useState(false);
+      const [feedback, setFeedback] = useState(null);
+      const aliveRef = React.useRef(true);
+      const busyRef = React.useRef(false);
+      const loadSeqRef = React.useRef(0);
+
+      async function load(manual) {
+        if (busyRef.current) return;
+        busyRef.current = true;
+        const seq = loadSeqRef.current + 1;
+        loadSeqRef.current = seq;
+        if (manual) { setRefreshing(true); setFeedback(null); }
+        try {
+          const next = await requestJson(`${TRAFFIC_API}?days=7&limit=300`, { method: "GET", cache: "no-store" });
+          if (aliveRef.current && seq === loadSeqRef.current) setState({ loaded: true, error: "", data: next });
+        } catch (error) {
+          if (aliveRef.current && seq === loadSeqRef.current) setState((old) => ({ ...old, loaded: true, error: String((error && error.message) || error) }));
+        } finally {
+          if (seq === loadSeqRef.current) busyRef.current = false;
+          if (manual && aliveRef.current) setRefreshing(false);
+        }
+      }
+
+      useEffect(() => {
+        aliveRef.current = true;
+        load(false);
+        const timer = setInterval(() => load(false), 5000);
+        return () => { aliveRef.current = false; clearInterval(timer); };
+      }, []);
+
+      async function clearTraffic() {
+        if (clearing) return;
+        setClearing(true);
+        setFeedback(null);
+        try {
+          const cleared = await requestJson(TRAFFIC_API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", [HEADER]: "1" },
+            body: JSON.stringify({ action: "clearTraffic" }),
+          });
+          if (!aliveRef.current) return;
+          // Invalidate any poll that started before the clear, and adopt the
+          // fresh empty aggregate returned by the same request.
+          loadSeqRef.current += 1;
+          busyRef.current = false;
+          setState({ loaded: true, error: "", data: cleared });
+          setClearConfirm(false);
+          setExpandedId(null);
+          setFeedback({ kind: "ok", text: t("cleared") });
+        } catch (error) {
+          if (aliveRef.current) setFeedback({ kind: "err", text: format(t("clearFailed"), { error: String((error && error.message) || error) }) });
+        } finally {
+          if (aliveRef.current) setClearing(false);
+        }
+      }
+
+      if (!state.loaded && !state.error) {
+        return h("section", { className: "vlx-traffic", id: "vlx-panel-traffic", role: "tabpanel", "aria-labelledby": "vlx-tab-traffic" },
+          h("div", { className: "vlx-traffic-head" },
+            h("div", { className: "vlx-traffic-heading" },
+              h("h3", null, t("tabTraffic")),
+              h("p", null, t("trafficSubtitle"))
+            )
+          ),
+          h("div", { className: "vlx-chart-empty", role: "status" }, t("trafficLoading"))
+        );
+      }
+
+      const data = state.data || {
+        generatedAt: null, windowDays: 7, summary: { requests: 0, success: 0, errors: 0, successRate: null, uploadBytes: 0, downloadBytes: 0, totalBytes: 0, uploadUnknownRequests: 0 },
+        daily: [], hosts: [], entries: [], totalEntries: 0, truncated: false, limit: 300,
+      };
+      const summary = data.summary || {};
+      const requests = Number(summary.requests) || 0;
+      const success = Number(summary.success) || 0;
+      const errors = Number(summary.errors) || 0;
+      const uploadBytes = Number(summary.uploadBytes) || 0;
+      const downloadBytes = Number(summary.downloadBytes) || 0;
+      const unknownUploads = Number(summary.uploadUnknownRequests) || 0;
+      const rate = summary.successRate === null || summary.successRate === undefined ? t("trafficNoData") : `${Math.round(Number(summary.successRate) * 1000) / 10}%`;
+      const stats = [
+        { key: "requests", label: t("statRequests"), value: requests.toLocaleString(), sub: format(t("statRequestsSub"), { success, errors }), tone: "" },
+        { key: "success", label: t("statSuccess"), value: rate, sub: format(t("statSuccessSub"), { success, requests }), tone: "success" },
+        { key: "upload", label: t("statUpload"), value: formatBytes(uploadBytes), sub: `${t("statUploadSub")}${unknownUploads > 0 ? ` · ${format(t("unknownUploadNote"), { count: unknownUploads })}` : ""}`, tone: "upload" },
+        { key: "download", label: t("statDownload"), value: formatBytes(downloadBytes), sub: t("statDownloadSub"), tone: "download" },
+      ];
+      const daily = Array.isArray(data.daily) ? data.daily : [];
+      const maxDay = Math.max(1, ...daily.map((day) => Number(day.totalBytes) || 0));
+      const hasChartData = daily.some((day) => Number(day.requests) > 0);
+      const hosts = (Array.isArray(data.hosts) ? data.hosts : []).slice(0, 5);
+      const maxHost = Math.max(1, ...hosts.map((host) => Number(host.totalBytes) || Number(host.requests) || 0));
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+      const needle = filter.trim().toLowerCase();
+      const filtered = entries.filter((entry) => {
+        if (statusFilter === "ok" && !entry.ok) return false;
+        if (statusFilter === "err" && entry.ok) return false;
+        if (!needle) return true;
+        return `${entry.method} ${entry.host} ${entry.path} ${entry.status} ${entry.node || ""} ${entry.error || ""}`.toLowerCase().includes(needle);
+      });
+
+      const detailRow = (label, value, options) => {
+        const opts = options || {};
+        return h("div", { className: `vlx-detail-row${opts.full ? " full" : ""}` },
+          h("span", { className: "vlx-detail-label" }, label),
+          h("span", { className: `vlx-detail-value${opts.mono ? " mono" : ""}${opts.error ? " err" : ""}` }, value)
+        );
+      };
+
+      return h("section", { className: "vlx-traffic", id: "vlx-panel-traffic", role: "tabpanel", "aria-labelledby": "vlx-tab-traffic" },
+        h("div", { className: "vlx-traffic-head" },
+          h("div", { className: "vlx-traffic-heading" },
+            h("h3", null, t("tabTraffic")),
+            h("p", null, t("trafficSubtitle"))
+          ),
+          h("div", { className: "vlx-traffic-tools" },
+            h("span", { className: "vlx-traffic-meta" }, data.generatedAt ? format(t("trafficUpdated"), { time: formatClock(data.generatedAt) }) : t("trafficAuto")),
+            h("button", { type: "button", className: "vlx-btn small", disabled: refreshing || clearing, onClick: () => load(true) }, refreshing ? t("trafficRefreshing") : t("trafficRefresh")),
+            clearConfirm
+              ? h(React.Fragment, null,
+                h("button", { type: "button", className: "vlx-btn small", disabled: clearing, onClick: () => setClearConfirm(false) }, t("cancel")),
+                h("button", { type: "button", className: "vlx-btn small danger", disabled: clearing, onClick: clearTraffic }, clearing ? t("clearing") : t("confirmClear"))
+              )
+              : h("button", { type: "button", className: "vlx-btn small danger", disabled: requests === 0 || clearing || refreshing, onClick: () => { setClearConfirm(true); setFeedback(null); } }, t("clearTraffic"))
+          )
+        ),
+        feedback ? h("div", { className: `vlx-alert ${feedback.kind}`, role: feedback.kind === "err" ? "alert" : "status" }, feedback.text) : null,
+        state.error ? h("div", { className: "vlx-alert err", role: "alert" }, format(t("trafficLoadFailed"), { error: state.error })) : null,
+        h("div", { className: "vlx-stat-grid" },
+          stats.map((stat) => h("div", { key: stat.key, className: `vlx-stat ${stat.tone}` },
+            h("span", { className: "vlx-stat-label" }, stat.label),
+            h("strong", { className: "vlx-stat-value" }, stat.value),
+            h("span", { className: "vlx-stat-sub" }, stat.sub)
+          ))
+        ),
+        h("div", { className: "vlx-traffic-grid" },
+          h("div", { className: "vlx-chart-card" },
+            h("div", { className: "vlx-chart-head" },
+              h("div", null,
+                h("div", { className: "vlx-chart-title" }, t("chartTitle")),
+                h("div", { className: "vlx-chart-sub" }, t("chartSubtitle"))
+              ),
+              h("div", { className: "vlx-chart-legend" },
+                h("span", { className: "vlx-legend-item" }, h("span", { className: "vlx-legend-dot upload" }), t("legendUpload")),
+                h("span", { className: "vlx-legend-item" }, h("span", { className: "vlx-legend-dot download" }), t("legendDownload"))
+              )
+            ),
+            hasChartData
+              ? h("div", { className: "vlx-chart-bars" },
+                daily.map((day) => {
+                  const total = Number(day.totalBytes) || 0;
+                  const up = Number(day.uploadBytes) || 0;
+                  const down = Number(day.downloadBytes) || 0;
+                  const height = total > 0 ? Math.max(3, Math.min(100, (total / maxDay) * 100)) : 0;
+                  const upPct = total > 0 ? (up / total) * 100 : 0;
+                  const downPct = total > 0 ? (down / total) * 100 : 0;
+                  const dayLabel = `${day.date} · ${format(t("chartRequests"), { count: Number(day.requests) || 0 })} · ${t("legendUpload")} ${formatBytes(up)} · ${t("legendDownload")} ${formatBytes(down)} · ${format(t("chartTotal"), { total: formatBytes(total) })}`;
+                  return h("div", { key: day.date, className: "vlx-day-col", role: "img", "aria-label": dayLabel, title: `${day.date} · ${format(t("chartRequests"), { count: Number(day.requests) || 0 })} · ${format(t("chartTotal"), { total: formatBytes(total) })}` },
+                    h("span", { className: "vlx-day-value" }, total > 0 ? formatBytes(total) : ""),
+                    h("div", { className: "vlx-day-track" },
+                      total > 0 ? h("div", { className: "vlx-day-stack", style: { height: `${height}%` } },
+                        up > 0 ? h("span", { className: "vlx-day-seg upload", style: { height: `${upPct}%` } }) : null,
+                        down > 0 ? h("span", { className: "vlx-day-seg download", style: { height: `${downPct}%` } }) : null
+                      ) : null
+                    ),
+                    h("span", { className: "vlx-day-label" }, String(day.date || "").slice(5))
+                  );
+                })
+              )
+              : h("div", { className: "vlx-chart-empty" }, t("chartEmpty"))
+          ),
+          h("div", { className: "vlx-chart-card" },
+            h("div", { className: "vlx-chart-head" },
+              h("div", null,
+                h("div", { className: "vlx-chart-title" }, t("hostsTitle")),
+                h("div", { className: "vlx-chart-sub" }, t("hostsSubtitle"))
+              )
+            ),
+            hosts.length > 0
+              ? h("div", { className: "vlx-host-list" },
+                hosts.map((host) => {
+                  const metric = Number(host.totalBytes) || Number(host.requests) || 0;
+                  const width = Math.max(2, Math.min(100, (metric / maxHost) * 100));
+                  return h("div", { key: host.host, className: "vlx-host-row", title: `${host.host} · ${format(t("hostRequests"), { count: host.requests })}${host.errors ? ` · ${format(t("hostError"), { count: host.errors })}` : ""}` },
+                    h("span", { className: "vlx-host-name" }, host.host),
+                    h("span", { className: "vlx-host-value" }, `${formatBytes(host.totalBytes)} · ${format(t("hostRequests"), { count: host.requests })}`),
+                    h("div", { className: "vlx-host-track" }, h("div", { className: "vlx-host-fill", style: { width: `${width}%` } }))
+                  );
+                })
+              )
+              : h("div", { className: "vlx-chart-empty" }, t("hostsEmpty"))
+          )
+        ),
+        h("div", { className: "vlx-logs-card" },
+          h("div", { className: "vlx-logs-head" },
+            h("div", { className: "vlx-logs-title" },
+              h("b", null, t("logsTitle")),
+              h("span", null, format(t("logsCount"), { shown: filtered.length, total: Number(data.totalEntries) || entries.length }))
+            ),
+            h("div", { className: "vlx-log-filters" },
+              h("input", { className: "vlx-filter-input", type: "search", value: filter, placeholder: t("filterPlaceholder"), "aria-label": t("filterPlaceholder"), onChange: (event) => setFilter(event.target.value) }),
+              h("select", { className: "vlx-filter-select", value: statusFilter, "aria-label": t("logsTitle"), onChange: (event) => setStatusFilter(event.target.value) },
+                h("option", { value: "all" }, t("filterAll")),
+                h("option", { value: "ok" }, t("filterOk")),
+                h("option", { value: "err" }, t("filterErr"))
+              )
+            )
+          ),
+          h("div", { className: "vlx-traffic-note" },
+            format(t("logsHint"), { limit: Number(data.limit) || 300 }),
+            data.truncated ? ` ${format(t("logsTruncated"), { shown: entries.length, total: Number(data.totalEntries) || entries.length })}` : ""
+          ),
+          filtered.length > 0
+            ? h("div", { className: "vlx-traffic-list" },
+              filtered.map((entry) => {
+                const open = expandedId === entry.id;
+                const total = (Number(entry.uploadBytes) || 0) + (Number(entry.downloadBytes) || 0);
+                return h("div", { key: entry.id, className: `vlx-traffic-item ${entry.ok ? "ok" : "err"}` },
+                  h("button", { type: "button", className: "vlx-traffic-summary", "aria-expanded": open ? "true" : "false", onClick: () => setExpandedId(open ? null : entry.id) },
+                    h("span", { className: "vlx-traffic-time" }, formatClock(entry.ts)),
+                    h("span", { className: "vlx-traffic-method" }, entry.method),
+                    h("span", { className: "vlx-traffic-target" },
+                      h("span", { className: "vlx-traffic-host" }, entry.host || entry.url || "—"),
+                      h("span", { className: "vlx-traffic-path" }, entry.path || "/")
+                    ),
+                    h("span", { className: `vlx-traffic-status ${entry.ok ? "ok" : "err"}` }, entry.status ? String(entry.status) : t("statusFailed")),
+                    h("span", { className: "vlx-traffic-metric" }, formatDuration(entry.durationMs)),
+                    h("span", { className: "vlx-traffic-metric" }, formatBytes(total))
+                  ),
+                  open ? h("div", { className: "vlx-traffic-detail" },
+                    detailRow(t("timeLabel"), formatDateTime(entry.ts)),
+                    detailRow(t("statusLabel"), `${entry.status || "—"} · ${entry.ok ? t("statusSuccess") : t("statusFailed")}`),
+                    detailRow(t("urlLabel"), entry.url || "—", { full: true, mono: true }),
+                    detailRow(t("nodeLabel"), entry.node || t("unknownNode")),
+                    detailRow(t("durationLabel"), formatDuration(entry.durationMs)),
+                    detailRow(t("uploadLabel"), entry.uploadUnknown ? t("unknownValue") : formatBytes(entry.uploadBytes)),
+                    detailRow(t("downloadLabel"), formatBytes(entry.downloadBytes)),
+                    detailRow(t("totalLabel"), formatBytes(total)),
+                    entry.streaming ? detailRow(t("streamingLabel"), "SSE / text/event-stream") : null,
+                    entry.error ? detailRow(t("errorLabel"), entry.error, { full: true, mono: true, error: true }) : null
+                  ) : null
+                );
+              })
+            )
+            : h("div", { className: "vlx-traffic-empty" }, needle || statusFilter !== "all" ? t("logsNoMatch") : t("logsEmpty"))
+        )
+      );
     }
 
     function PhaseBadge({ phase, t }) {
@@ -302,6 +787,7 @@ window.__ModuleLoader__.load({
       const [feedback, setFeedback] = useState(null);
       const [probe, setProbe] = useState({ running: false, result: null, error: "" });
       const [deleteTarget, setDeleteTarget] = useState(null);
+      const [tab, setTab] = useState("proxy");
       const aliveRef = React.useRef(true);
       const probeSeqRef = React.useRef(0);
 
@@ -360,6 +846,17 @@ window.__ModuleLoader__.load({
         setDeleteTarget(null);
         setForm((old) => ({ ...old, [field]: value }));
         setFeedback(null);
+      }
+
+      function onTabKeyDown(event) {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        const next = tab === "proxy" ? "traffic" : "proxy";
+        setTab(next);
+        if (typeof document !== "undefined") {
+          const target = document.getElementById(`vlx-tab-${next}`);
+          if (target && typeof target.focus === "function") target.focus();
+        }
       }
 
       async function save() {
@@ -511,7 +1008,13 @@ window.__ModuleLoader__.load({
           h("h2", { className: "vlx-title" }, t("title")),
           h("p", { className: "vlx-subtitle" }, t("subtitle"))
         ),
-        !server.loaded
+        h("div", { className: "vlx-tabs", role: "tablist", "aria-label": t("title"), onKeyDown: onTabKeyDown },
+          h("button", { id: "vlx-tab-proxy", type: "button", role: "tab", "aria-selected": tab === "proxy" ? "true" : "false", "aria-controls": "vlx-panel-proxy", tabIndex: tab === "proxy" ? 0 : -1, className: `vlx-tab${tab === "proxy" ? " on" : ""}`, onClick: () => setTab("proxy") }, t("tabProxy")),
+          h("button", { id: "vlx-tab-traffic", type: "button", role: "tab", "aria-selected": tab === "traffic" ? "true" : "false", "aria-controls": "vlx-panel-traffic", tabIndex: tab === "traffic" ? 0 : -1, className: `vlx-tab${tab === "traffic" ? " on" : ""}`, onClick: () => setTab("traffic") }, t("tabTraffic"))
+        ),
+        tab === "traffic"
+          ? h(TrafficPanel, { t })
+          : h("div", { id: "vlx-panel-proxy", role: "tabpanel", "aria-labelledby": "vlx-tab-proxy", style: { display: "contents" } }, !server.loaded
           ? h("div", { className: "vlx-alert info", role: "status" }, t("statusStarting"))
           : server.error && !data
             ? h("div", { className: "vlx-alert err", role: "alert" }, format(t("loadFailed"), { error: server.error }))
@@ -647,6 +1150,7 @@ window.__ModuleLoader__.load({
                 h("div", null, t("footerSafety"))
               )
             )
+          )
       );
     }
 

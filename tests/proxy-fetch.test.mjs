@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createFetchWrapper, extractRequestUrl, prepareProxiedRequest, VlessProxyError } from "../lib/proxy-fetch.js";
+import { Response as UndiciResponse } from "undici";
+import { createFetchWrapper, extractRequestUrl, prepareProxiedRequest, trackTrafficResponse, VlessProxyError } from "../lib/proxy-fetch.js";
 
 test("extractRequestUrl supports strings, URL objects, and Request-like inputs", () => {
   assert.equal(extractRequestUrl("https://example.com/a"), "https://example.com/a");
@@ -114,4 +115,60 @@ test("wrapper fails closed with a clear error when the enabled engine is not rea
   });
   await assert.rejects(wrapped("https://api.example.com/"), /enabled but unavailable/);
   assert.equal(called, false);
+});
+
+test("tracked response streams to the caller while counting downloaded bytes exactly once", async () => {
+  const seen = { respond: null, downloads: [], finishes: [] };
+  const tracker = {
+    respond(value) { seen.respond = value; },
+    addDownload(value) { seen.downloads.push(value); },
+    finish(options) { seen.finishes.push(options); },
+  };
+  const encoder = new TextEncoder();
+  const original = new UndiciResponse(new ReadableStream({
+    start(controller) {
+      controller.enqueue(encoder.encode("hello"));
+      controller.enqueue(encoder.encode("world!"));
+      controller.close();
+    },
+  }), { status: 201, headers: { "content-type": "text/plain" } });
+  const wrapped = trackTrafficResponse(original, tracker);
+  assert.equal(wrapped.status, 201);
+  assert.equal(await wrapped.text(), "helloworld!");
+  assert.deepEqual(seen.respond, { status: 201, ok: true, contentType: "text/plain" });
+  assert.deepEqual(seen.downloads, [5, 6]);
+  assert.equal(seen.finishes.length, 1);
+  assert.deepEqual(seen.finishes[0], {});
+});
+
+test("tracked response reports stream failures and bodyless responses", async () => {
+  const failed = { respond: null, downloads: [], finishes: [] };
+  const tracker = {
+    respond(value) { failed.respond = value; },
+    addDownload(value) { failed.downloads.push(value); },
+    finish(options) { failed.finishes.push(options); },
+  };
+  let first = true;
+  const original = new UndiciResponse(new ReadableStream({
+    pull(controller) {
+      if (first) { first = false; controller.enqueue(new Uint8Array([1, 2])); }
+      else controller.error(new Error("upstream stream broke"));
+    },
+  }), { status: 200 });
+  const wrapped = trackTrafficResponse(original, tracker);
+  await assert.rejects(wrapped.text(), /upstream stream broke/);
+  assert.deepEqual(failed.downloads, [2]);
+  assert.equal(failed.finishes.length, 1);
+  assert.match(failed.finishes[0].error.message, /upstream stream broke/);
+
+  const empty = { finishes: 0, respond: null };
+  const emptyTracker = {
+    respond(value) { empty.respond = value; },
+    addDownload() {},
+    finish() { empty.finishes += 1; },
+  };
+  const noBody = new UndiciResponse(null, { status: 204 });
+  assert.equal(trackTrafficResponse(noBody, emptyTracker), noBody);
+  assert.equal(empty.finishes, 1);
+  assert.equal(empty.respond.status, 204);
 });

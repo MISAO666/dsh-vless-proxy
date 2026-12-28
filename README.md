@@ -65,6 +65,26 @@ dsh plugin --profile desktop add github:MISAO666/dsh-vless-proxy#<完整提交�
 
 首次使用若本机没有缓存，状态卡会显示下载进度。下载使用独立于全局 `fetch` 的传输，不会绕回尚未启动的代理形成循环。
 
+### 流量记录（最近 7 天）
+
+设置页顶部有 **代理设置 / 流量记录** 两个标签。**流量记录** 页面参考常见网络代理面板布局，提供：
+
+- **汇总卡片**：请求数、成功/失败数、成功率、上行流量、下行流量；
+- **近 7 天流量趋势**：按天汇总上行与下行字节的柱状图；
+- **目标主机 Top 5**：按总流量排序，显示请求数、失败数和横向占比条；
+- **请求记录列表**：时间、方法、主机/路径、状态、耗时、总流量；点击一条记录可展开查看完整 URL、节点、上下行字节数、是否 SSE 流式响应及错误；支持关键词和成功/失败筛选；
+- **清空记录**：二次确认后清空全部本地流量记录；
+- 页面打开时每 5 秒自动刷新，也可手动刷新。
+
+记录范围与隐私：
+
+- 仅统计实际由本插件经 VLESS 转发的请求；未启用、直连、绕过列表、探测节点和 `web_fetch` 等不进入统计。
+- 持久化到 `$DSH_HOME/vless-proxy/traffic/YYYY-MM-DD.jsonl`（默认 `~/.dsh/vless-proxy/traffic/`），按滚动 7×24 小时保留；启动、跨天和查询时清理过期记录与旧日文件。
+- 上行字节数来自实际发送的请求体；下行字节数在调用方消费响应流时逐块累计，SSE 流式输出同样计数，不会为统计而额外缓冲响应。
+- 只保存元数据；**不保存请求头、请求体、响应体或节点凭据**，URL 会去掉 userinfo、查询参数和 fragment，避免把 `?key=` 等敏感值写入日志。
+- 失败请求（连接失败、HTTP 非 2xx、流中断/取消）会以失败状态记录，错误文本限制长度并清理控制字符。
+- 记录在本机生成，不上传；清空只影响本地流量文件，不影响节点配置。
+
 ## 支持范围
 
 ### 已支持
@@ -89,7 +109,7 @@ dsh plugin --profile desktop add github:MISAO666/dsh-vless-proxy#<完整提交�
 
 ## 配置与安全
 
-配置保存在 `$DSH_HOME/vless-proxy.json`（默认 `~/.dsh/vless-proxy.json`），原子写入并尽量设为仅当前用户可读写。运行中的临时 Xray 配置在 `$DSH_HOME/vless-proxy/run/`，停止后删除。
+配置保存在 `$DSH_HOME/vless-proxy.json`（默认 `~/.dsh/vless-proxy.json`），原子写入并尽量设为仅当前用户可读写。运行中的临时 Xray 配置在 `$DSH_HOME/vless-proxy/run/`，停止后删除；流量元数据在 `$DSH_HOME/vless-proxy/traffic/`。
 
 | 字段 | 默认 | 说明 |
 |---|---|---|
@@ -101,7 +121,7 @@ dsh plugin --profile desktop add github:MISAO666/dsh-vless-proxy#<完整提交�
 | `probeUrl` | `https://www.cloudflare.com/cdn-cgi/trace` | 测试节点访问的地址 |
 | `downloadMirror` | `https://gh-proxy.com/` | 下载加速源 URL 前缀；失败回退官方 GitHub |
 
-设置接口 `/_dsh/vless-proxy` 与 DSH 同源，带 Host 白名单、Origin 校验、自定义请求头防 CSRF、256 KiB 请求体上限和 `Cache-Control: no-store`。GET 只返回节点备注、地址、端口、传输类型；**不回传 UUID、REALITY 公钥、原始 URI**。引擎日志会脱敏 UUID 与公钥，只保留最近 60 行。
+设置接口 `/_dsh/vless-proxy` 与流量接口 `/_dsh/vless-proxy/traffic` 与 DSH 同源，带 Host 白名单、Origin 校验、自定义请求头防 CSRF、256 KiB 请求体上限和 `Cache-Control: no-store`。GET 只返回节点备注、地址、端口、传输类型及脱敏后的流量元数据；**不回传 UUID、REALITY 公钥、原始 URI**。引擎日志会脱敏 UUID 与公钥，只保留最近 60 行。
 
 VLESS 节点由你自行提供并承担信任与合规责任；插件不会内置公共节点、不会上传节点列表到第三方服务。下载镜像只接收对应版本的公开 Xray 发布文件路径，不接收节点配置。
 
@@ -155,6 +175,7 @@ npm test
 本次交付实测（2026-12-28）：
 
 - `npm test`：全部单元与本地 VLESS 集成测试通过。
+- v0.3.0：新增 7 天流量记录与可视化页面，42 项测试覆盖流式上下行字节统计、JSONL 持久化与过期清理、URL/错误脱敏、未知流式上传提示、清空 CSRF 防护和真实 VLESS SSE 记账。运行中的 DSH Desktop 插件已在真实模型请求中记录 11 条 `POST api.openkodo.ai/v1/chat/completions`、`HTTP 200`、`text/event-stream` 记录，包含各请求的上行/下行字节、耗时和节点，并写入按日 JSONL 文件。
 - v0.2.0：默认测试地址改为 Cloudflare trace，并自动迁移旧版默认百度地址；REALITY 节点实测经默认测试返回 `HTTP 200` 和出口 IP。节点输入改为增量追加并去重；**节点管理** 可逐个删除，删除当前节点自动调整选择，删除最后一个节点自动停用代理。
 - 在运行中的 DSH Desktop 插件上实测：保留原有 `HK-IX` 节点后追加第二个 REALITY 节点得到 2 个节点；测试第二个节点返回 `HTTP 200`、延迟约 327 ms、出口 IP `142.91.102.220`；追加并删除临时第三节点后恢复为原来的两个节点。接口响应未回传任何 UUID、公钥或原始链接。
 - npm 官方源已发布 `dsh-vless-proxy@0.1.0`；在全新隔离 profile 中执行 `dsh plugin --profile vless-npm-install-test add dsh-vless-proxy@0.1.0 --registry=https://registry.npmjs.org` 安装成功，依赖为 `0.1.0`，bundle 自动加入 `dsh.profile.bundles`，Host 入口可正常导入，安装副本不包含 `vendor/`、`tests/` 或内核二进制。

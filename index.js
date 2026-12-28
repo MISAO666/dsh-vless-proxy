@@ -7,11 +7,12 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { configPath, loadConfig, writeConfig, applySettingsPatch, removeNodeAt } from "./lib/config.js";
+import { configPath, loadConfig, writeConfig, applySettingsPatch, removeNodeAt, runtimeRoot } from "./lib/config.js";
 import { createEngine } from "./lib/engine.js";
 import { createFetchWrapper, extractRequestUrl, VlessProxyError } from "./lib/proxy-fetch.js";
 import { shouldBypassHost } from "./lib/bypass.js";
-import { createSettingsHandler, SETTINGS_ROUTE, publicState } from "./lib/routes.js";
+import { createSettingsHandler, createTrafficHandler, SETTINGS_ROUTE, TRAFFIC_ROUTE, publicState } from "./lib/routes.js";
+import { TrafficStore } from "./lib/traffic-store.js";
 
 export const name = "vless-proxy";
 export const inject = [];
@@ -39,6 +40,7 @@ export function apply(ctx) {
   let wrapped = false;
   const originalFetch = globalThis.fetch;
   const engine = createEngine({ report });
+  const traffic = new TrafficStore({ dir: path.join(runtimeRoot(), "traffic"), report });
   let applyPromise = Promise.resolve();
   let applying = false;
 
@@ -66,7 +68,7 @@ export function apply(ctx) {
     const status = engine.status();
     if (status.phase === "running") {
       const agent = engine.getAgent();
-      if (agent) return { agent };
+      if (agent) return { agent, nodeLabel: status.node ? status.node.remark : "" };
     }
     if (applying || status.phase === "starting" || status.phase === "off") {
       return { wait: applyPromise, getAgent: () => engine.getAgent() };
@@ -78,7 +80,7 @@ export function apply(ctx) {
     };
   }
 
-  const wrapper = createFetchWrapper({ originalFetch: (input, init) => originalFetch(input, init), resolveRoute });
+  const wrapper = createFetchWrapper({ originalFetch: (input, init) => originalFetch(input, init), resolveRoute, traffic });
   if (typeof originalFetch === "function") {
     globalThis.fetch = wrapper;
     wrapped = true;
@@ -111,10 +113,11 @@ export function apply(ctx) {
     test: ({ node, probeUrl, mirror }) => engine.probe({ node, probeUrl, mirror }),
     removeNode,
   });
+  const trafficHandler = createTrafficHandler({ traffic, allowedHosts: localHostAllowlist() });
 
   ctx.inject(["webServer"], function (webCtx) {
     webCtx.effect(function () {
-      const dispose = webCtx.webServer.register({
+      const disposeSettings = webCtx.webServer.register({
         kind: "exact",
         path: SETTINGS_ROUTE,
         // Local-only API with its own Host/Origin/custom-header guards, matching
@@ -122,9 +125,18 @@ export function apply(ctx) {
         auth: "anonymous",
         handler,
       });
-      info(`[vless-proxy] settings route ${SETTINGS_ROUTE}`);
-      return () => { try { dispose && dispose(); } catch {} };
-    }, "vless-proxy: web settings route");
+      const disposeTraffic = webCtx.webServer.register({
+        kind: "exact",
+        path: TRAFFIC_ROUTE,
+        auth: "anonymous",
+        handler: trafficHandler,
+      });
+      info(`[vless-proxy] settings routes ${SETTINGS_ROUTE}, ${TRAFFIC_ROUTE}`);
+      return () => {
+        try { disposeTraffic && disposeTraffic(); } catch {}
+        try { disposeSettings && disposeSettings(); } catch {}
+      };
+    }, "vless-proxy: web settings and traffic routes");
   });
 
   // External edits to vless-proxy.json are hot-reloaded. Directory watch is used
@@ -169,7 +181,12 @@ export function apply(ctx) {
       else error("[vless-proxy] another wrapper is layered over this plugin; its calls now pass through to direct fetch");
       wrapped = false;
     }
-    return engine.dispose().catch(() => {}).finally(() => info("[vless-proxy] stopped"));
+    return Promise.resolve()
+      .then(() => traffic.dispose())
+      .catch(() => {})
+      .then(() => engine.dispose())
+      .catch(() => {})
+      .finally(() => info("[vless-proxy] stopped"));
   }
 
   // Own the fetch wrapper, watcher, and child process through the Cordis effect

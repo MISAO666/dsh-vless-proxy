@@ -1,18 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
-import { createSettingsHandler, PROXY_HEADER } from "../lib/routes.js";
+import { createSettingsHandler, createTrafficHandler, PROXY_HEADER } from "../lib/routes.js";
 import { toConfig, defaults } from "../lib/config.js";
 
 const UUID = "11111111-1111-4111-8111-111111111111";
 const NODE = `vless://${UUID}@node.example.com:443?security=tls&type=tcp#Demo`;
 const HOST = "127.0.0.1:57297";
 
-async function call(handler, { method = "GET", headers = {}, body } = {}) {
+async function call(handler, { method = "GET", headers = {}, body, url = "/_dsh/vless-proxy" } = {}) {
   const req = Readable.from(body === undefined ? [] : [Buffer.from(body)]);
   req.method = method;
   req.headers = { host: HOST, ...headers };
-  req.url = "/_dsh/vless-proxy";
+  req.url = url;
   const chunks = [];
   let status = 0;
   let responseHeaders = {};
@@ -143,4 +143,32 @@ test("rejects malformed JSON, oversized bodies, and unsupported methods", async 
   assert.equal((await call(handler, { method: "DELETE" })).status, 405);
   const huge = JSON.stringify({ action: "save", nodesText: "x".repeat(300 * 1024) });
   assert.equal((await call(handler, { method: "POST", headers, body: huge })).status, 413);
+});
+
+test("traffic API reads seven-day aggregates and clears only with CSRF guards", async () => {
+  const calls = { query: [], clear: 0 };
+  const traffic = {
+    query(options) {
+      calls.query.push(options);
+      return { generatedAt: 123, windowDays: options.days, summary: { requests: 2, success: 2, errors: 0, successRate: 1, uploadBytes: 5, downloadBytes: 9, totalBytes: 14 }, daily: [], hosts: [], entries: [], totalEntries: 2, truncated: false, limit: options.limit };
+    },
+    async clear() { calls.clear += 1; },
+  };
+  const handler = createTrafficHandler({ traffic, allowedHosts: ["127.0.0.1", "localhost"] });
+  const got = await call(handler, { url: "/_dsh/vless-proxy/traffic?days=7&limit=50" });
+  assert.equal(got.status, 200);
+  assert.equal(got.json.ok, true);
+  assert.equal(got.json.summary.totalBytes, 14);
+  assert.deepEqual(calls.query[0], { days: 7, limit: 50 });
+  assert.equal(got.headers["Cache-Control"], "no-store");
+  const blocked = await call(handler, { method: "POST", url: "/_dsh/vless-proxy/traffic", body: JSON.stringify({ action: "clearTraffic" }) });
+  assert.equal(blocked.status, 403);
+  assert.equal(calls.clear, 0);
+  const crossOrigin = await call(handler, { method: "POST", url: "/_dsh/vless-proxy/traffic", headers: { [PROXY_HEADER]: "1", origin: "https://evil.example" }, body: JSON.stringify({ action: "clearTraffic" }) });
+  assert.equal(crossOrigin.status, 403);
+  const cleared = await call(handler, { method: "POST", url: "/_dsh/vless-proxy/traffic", headers: { [PROXY_HEADER]: "1" }, body: JSON.stringify({ action: "clearTraffic" }) });
+  assert.equal(cleared.status, 200);
+  assert.equal(cleared.json.cleared, true);
+  assert.equal(calls.clear, 1);
+  assert.equal((await call(handler, { method: "DELETE", url: "/_dsh/vless-proxy/traffic" })).status, 405);
 });
