@@ -1,0 +1,58 @@
+name: Test and publish to npm
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  publish:
+    name: Publish new version to npm
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - name: Use current npm CLI for trusted publishing
+        run: npm install --global npm@latest
+      - run: npm ci --ignore-scripts
+      - name: Check whether this version is already on npm
+        id: version
+        shell: bash
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if npm view "dsh-vless-proxy@$VERSION" version --registry=https://registry.npmjs.org >/dev/null 2>&1; then
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+            echo "dsh-vless-proxy@$VERSION is already published; skipping."
+          else
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+            echo "dsh-vless-proxy@$VERSION is new; publishing."
+          fi
+      - name: Publish with provenance
+        if: steps.version.outputs.already_published == 'false'
+        run: npm publish --provenance --access public --registry=https://registry.npmjs.org

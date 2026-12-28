@@ -110,6 +110,34 @@ VLESS 节点由你自行提供并承担信任与合规责任；插件不会内�
 3. Xray 根据 `lib/xray-config.js` 生成的配置，经所选 VLESS 节点建立 TCP 隧道；目标 HTTPS 仍在端到端 TLS 内。
 4. 状态与测试接口由 `lib/routes.js` 提供；`lib/engine.js` 串行管理下载、子进程、端口探测、重启与退出清理。
 
+## 自动发布到 npm
+
+仓库包含 [`.github/workflows/publish.yml`](.github/workflows/publish.yml)。每次推送到 `main`（或手动运行 workflow）时：
+
+1. GitHub Actions 在 Node 24 上执行 `npm ci` 与 `npm test`；
+2. 测试通过后读取 `package.json` 的版本，并查询 npm 官方源是否已存在该版本；
+3. 版本未变化时跳过发布；版本是新的时，通过 **npm Trusted Publishing（GitHub OIDC）** 自动执行 `npm publish --provenance --access public`。
+
+发布使用短期 OIDC 身份，不需要在 GitHub Secrets 中保存 npm token，也不使用会绕过 2FA 的长期令牌。首次启用前，需要在 npm 包的 **Settings → Trusted Publisher** 添加 GitHub Actions：
+
+| 字段 | 值 |
+|---|---|
+| Owner / Organization | `MISAO666` |
+| Repository | `dsh-vless-proxy` |
+| Workflow filename | `publish.yml` |
+| Environment | 留空（与 workflow 一致） |
+
+以后发布新版本的流程：
+
+```bash
+npm version patch --no-git-tag-version
+git add package.json package-lock.json
+git commit -m "release: v0.1.1"
+git push origin main
+```
+
+把 `patch` 换成 `minor` / `major` 可按需提升版本。若只修改代码而不改版本，测试仍会运行，但 npm 会跳过已存在的版本，避免覆盖已发布内容。
+
 ## 开发与测试
 
 ```bash
