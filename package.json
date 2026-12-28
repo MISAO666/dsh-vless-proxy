@@ -1,0 +1,68 @@
+{
+  "name": "dsh-vless-proxy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VLESS API proxy for DeepSeek Harness: routes the Host's API requests through a VLESS node via a bundled Xray-core engine.",
+  "type": "module",
+  "main": "index.js",
+  "icon": "./icon.svg",
+  "license": "MIT",
+  "author": "MISAO666",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MISAO666/dsh-vless-proxy.git"
+  },
+  "homepage": "https://github.com/MISAO666/dsh-vless-proxy#readme",
+  "bugs": {
+    "url": "https://github.com/MISAO666/dsh-vless-proxy/issues"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "vendor/xray",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "keywords": [
+    "deepseek",
+    "harness",
+    "dsh",
+    "dsh-plugin",
+    "vless",
+    "xray",
+    "proxy"
+  ],
+  "dependencies": {
+    "undici": "^8.14.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "react"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

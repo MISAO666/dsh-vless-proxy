@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "VLESS API proxy",
+    "description": "Routes DSH Host public HTTP(S) API requests through a VLESS node via a managed Xray-core engine. Add vless:// links in Settings, pick a node, and save. The engine downloads after installation on first use through gh-proxy by default, then verifies its SHA-256. Local addresses stay direct; the browser pane and web_fetch are not proxied."
+  }
+}

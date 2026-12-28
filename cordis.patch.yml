@@ -1,0 +1,4 @@
+# dsh-vless-proxy — VLESS API proxy bundle.
+- insert:
+    - id: vless-proxy
+      name: 'dsh-vless-proxy'

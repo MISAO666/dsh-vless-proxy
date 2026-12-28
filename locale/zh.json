@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "VLESS API 代理",
+    "description": "通过托管的 Xray-core 引擎，将 DSH Host 的公网 HTTP(S) API 请求转发到 VLESS 节点。在设置页粘贴 vless:// 链接、选择节点并保存即可。内核在安装后首次使用时下载，默认走 gh-proxy 加速源并校验 SHA-256。本机地址直连，右侧浏览器与 web_fetch 不走此代理。"
+  }
+}
