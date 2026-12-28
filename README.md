@@ -2,19 +2,31 @@
 
 DeepSeek Harness 的独立 VLESS API 代理插件：让 DSH Host 进程发起的公网 HTTP(S) API 请求（模型调用、模型发现等）通过 VLESS 节点发出。插件本身只带轻量 JavaScript 代码，**不内置内核二进制**；安装完成后首次启用或测试节点时，才下载官方 Xray-core。
 
-## 安装（从 GitHub）
+## 安装
 
-仓库是**公开库**：<https://github.com/MISAO666/dsh-vless-proxy>。插件没有发布到 npm，下面的命令直接通过 Git 从 GitHub 安装，**不需要先 clone，也不需要 GitHub 登录、PAT、SSH key 或配置 GCM**。
+插件已发布到 npm：[`dsh-vless-proxy`](https://www.npmjs.com/package/dsh-vless-proxy)，源码仓库为 <https://github.com/MISAO666/dsh-vless-proxy>。包内只有轻量 JavaScript 代码，**不包含 Xray 内核二进制**。
 
-不要使用裸包名 `dsh-vless-proxy` 或 `npm install dsh-vless-proxy`，npm 上没有这个包。
+### 方式一：从 npm 安装（推荐）
 
-### 直接用 DSH 插件命令安装
+```bash
+dsh plugin --profile desktop add dsh-vless-proxy
+```
+
+需要固定版本时：
+
+```bash
+dsh plugin --profile desktop add dsh-vless-proxy@0.1.0
+```
+
+`desktop` 是桌面版 profile；其他 profile 请替换成实际名称。安装成功后，`dsh-vless-proxy` 会写入 profile 的依赖和 `dsh.profile.bundles`，由 DSH 自动启用 bundle。若 DSH 正在运行且没有热加载新插件，重启一次应用或 `dsh web` 进程。
+
+### 方式二：直接从 GitHub 安装
+
+公开仓库不需要 GitHub 登录、PAT、SSH key 或配置 GCM，也无需先 clone：
 
 ```bash
 dsh plugin --profile desktop add github:MISAO666/dsh-vless-proxy
 ```
-
-`desktop` 是桌面版 profile；其他 profile 请替换成实际名称。安装成功后，`dsh-vless-proxy` 会写入 profile 的依赖和 `dsh.profile.bundles`，由 DSH 自动启用 bundle。若 DSH 正在运行且没有热加载新插件，重启一次应用或 `dsh web` 进程。
 
 需要可复现地固定提交时，可以在仓库地址后加完整的 40 位提交哈希：
 
@@ -26,6 +38,7 @@ dsh plugin --profile desktop add github:MISAO666/dsh-vless-proxy#<完整提交�
 
 ### 安装排错
 
+- npm 镜像偶尔会有同步延迟；可先运行 `npm view dsh-vless-proxy version --registry=https://registry.npmjs.org` 确认官方源版本。若当前镜像尚未同步，安装时临时指定官方源：`dsh plugin --profile desktop add dsh-vless-proxy@0.1.0 --registry=https://registry.npmjs.org`。
 - 公开库不需要认证；若出现 `ERR_PNPM_GIT_RESOLVE_FAILED` 或 `could not resolve host`，请检查当前网络/代理能否访问 GitHub，以及本机是否安装了 Git。
 - 可先运行 `git ls-remote https://github.com/MISAO666/dsh-vless-proxy.git` 验证网络与 Git；正常会直接输出 `refs/heads/main`，无需登录。
 - 安装的是 GitHub 默认分支的最新提交；更新时重新执行带 `#<完整提交哈希>` 的安装命令，或由 DSH 插件管理器更新。本地 `link:` 目录只用于开发调试，不是面向用户的安装方式。
@@ -109,6 +122,7 @@ npm test
 本次交付实测（2026-12-28）：
 
 - `npm test`：全部单元与本地 VLESS 集成测试通过。
+- npm 官方源已发布 `dsh-vless-proxy@0.1.0`；在全新隔离 profile 中执行 `dsh plugin --profile vless-npm-install-test add dsh-vless-proxy@0.1.0 --registry=https://registry.npmjs.org` 安装成功，依赖为 `0.1.0`，bundle 自动加入 `dsh.profile.bundles`，Host 入口可正常导入，安装副本不包含 `vendor/`、`tests/` 或内核二进制。
 - 在禁用 Git 全局配置和凭据助手的隔离环境中，对全新 DSH profile 执行 `dsh plugin --profile vless-git-install-test add github:MISAO666/dsh-vless-proxy`，已从公开 GitHub 仓库匿名安装成功；profile 依赖记录为 `github:MISAO666/dsh-vless-proxy`，锁文件固定到 GitHub codeload 的 `main` 提交，bundle 自动加入 `dsh.profile.bundles`。安装副本包含 `client.js`、`lib/` 和运行时依赖，不包含内核二进制。
 - 生产下载函数通过 `gh-proxy.com` 下载 17,059,899 字节 ZIP，SHA-256 与官方发布元数据一致，解压出 36,195,328 字节 `xray.exe`。
 - 在运行中的 DSH Desktop 设置页完成：输入本地测试节点 → **测试节点** 返回 `HTTP 200` → 启用并保存 → 状态为运行中 → DSH 下一次真实模型请求在测试 VLESS 服务端日志中出现 `accepted tcp:api.openkodo.ai:443`，模型流式响应正常。随后已删除测试节点、停用插件并清理测试服务端。

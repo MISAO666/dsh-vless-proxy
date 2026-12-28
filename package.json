@@ -1,8 +1,7 @@
 {
   "name": "dsh-vless-proxy",
   "version": "0.1.0",
-  "private": true,
-  "description": "VLESS API proxy for DeepSeek Harness: routes the Host's API requests through a VLESS node via a bundled Xray-core engine.",
+  "description": "VLESS API proxy for DeepSeek Harness: routes Host public API requests through a VLESS node using Xray-core downloaded and verified on first use.",
   "type": "module",
   "main": "index.js",
   "icon": "./icon.svg",
@@ -34,7 +33,6 @@
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
-    "vendor/xray",
     "README.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md"
@@ -50,6 +48,10 @@
   ],
   "dependencies": {
     "undici": "^8.14.1"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
   },
   "dsh": {
     "bundle": {
