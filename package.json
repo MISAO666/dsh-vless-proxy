@@ -1,6 +1,6 @@
 {
   "name": "dsh-vless-proxy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "VLESS API proxy for DeepSeek Harness: routes Host public API requests through a VLESS node using Xray-core downloaded and verified on first use.",
   "type": "module",
   "main": "index.js",

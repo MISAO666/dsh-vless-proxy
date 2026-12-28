@@ -116,7 +116,8 @@ VLESS 节点由你自行提供并承担信任与合规责任；插件不会内�
 
 1. GitHub Actions 在 Node 24 上执行 `npm ci` 与 `npm test`；
 2. 测试通过后读取 `package.json` 的版本，并查询 npm 官方源是否已存在该版本；
-3. 版本未变化时跳过发布；版本是新的时，通过 **npm Trusted Publishing（GitHub OIDC）** 自动执行 `npm publish --provenance --access public`。
+3. 版本未变化时跳过发布；版本是新的时，通过 **npm Trusted Publishing（GitHub OIDC）** 自动执行 `npm publish --provenance --access public`；
+4. 如果 npm 当前只给该 Trusted Publisher 授予 `npm stage publish` 权限，工作流会自动回退到 `npm stage publish --provenance`，把新版本放入暂存区，等待维护者在 npm 网站用 Passkey 批准后公开。
 
 发布使用短期 OIDC 身份，不需要在 GitHub Secrets 中保存 npm token，也不使用会绕过 2FA 的长期令牌。首次启用前，需要在 npm 包的 **Settings → Trusted Publisher** 添加 GitHub Actions：
 
@@ -126,6 +127,8 @@ VLESS 节点由你自行提供并承担信任与合规责任；插件不会内�
 | Repository | `dsh-vless-proxy` |
 | Workflow filename | `publish.yml` |
 | Environment | 留空（与 workflow 一致） |
+
+新绑定的 Trusted Publisher 会显示 **Pending validation**，npm 要求在截止时间前用该配置成功发布一次以完成验证。权限显示 `npm stage publish` 时，首次发布可能进入暂存区，需要维护者批准；若之后 npm 允许直接发布，工作流会自动直接发布，无需修改。
 
 以后发布新版本的流程：
 

@@ -53,6 +53,19 @@ jobs:
             echo "already_published=false" >> "$GITHUB_OUTPUT"
             echo "dsh-vless-proxy@$VERSION is new; publishing."
           fi
-      - name: Publish with provenance
+      - name: Publish with provenance (direct, or stage when npm requires approval)
         if: steps.version.outputs.already_published == 'false'
-        run: npm publish --provenance --access public --registry=https://registry.npmjs.org
+        shell: bash
+        run: |
+          set +e
+          npm publish --provenance --access public --registry=https://registry.npmjs.org 2>&1 | tee "$RUNNER_TEMP/npm-publish.log"
+          status=${PIPESTATUS[0]}
+          if [ "$status" -eq 0 ]; then
+            exit 0
+          fi
+          if grep -qE 'E_STAGE_REQUIRED|staging area|stage publish' "$RUNNER_TEMP/npm-publish.log"; then
+            echo "This trusted publisher is currently limited to staged publishing; staging the release for maintainer approval."
+            npm stage publish --provenance --access public --tag latest --registry=https://registry.npmjs.org
+            exit $?
+          fi
+          exit "$status"
