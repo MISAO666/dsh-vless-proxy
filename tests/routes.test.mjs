@@ -28,7 +28,7 @@ async function call(handler, { method = "GET", headers = {}, body } = {}) {
 
 function setup(overrides = {}) {
   let cfg = toConfig({ ...defaults(), nodes: [NODE] });
-  const calls = { save: [], test: [] };
+  const calls = { save: [], test: [], removeNode: [] };
   const engine = { phase: "off", message: "Proxy is off", error: null, node: null, logs: [], core: { phase: "missing", version: "v26.12.22" } };
   const handler = createSettingsHandler({
     allowedHosts: ["127.0.0.1", "localhost"],
@@ -36,6 +36,7 @@ function setup(overrides = {}) {
     status: () => engine,
     save: async (payload) => { calls.save.push(payload); cfg = { ...cfg, enabled: payload.enabled === true }; return { ok: true, value: cfg, nodes: [], engine }; },
     test: async (request) => { calls.test.push(request); return { ok: true, status: 204, latencyMs: 42 }; },
+    removeNode: async (index) => { calls.removeNode.push(index); return { ok: true, value: cfg, nodes: [], engine }; },
     ...overrides,
   });
   return { handler, calls, getCfg: () => cfg };
@@ -75,6 +76,27 @@ test("save forwards validated payload and returns public state", async () => {
   assert.equal(res.status, 200);
   assert.equal(res.json.value.enabled, true);
   assert.equal(calls.save.length, 1);
+});
+
+test("deleteNode is a separate node-management action", async () => {
+  const { handler, calls } = setup();
+  const res = await call(handler, {
+    method: "POST",
+    headers: { [PROXY_HEADER]: "1" },
+    body: JSON.stringify({ action: "deleteNode", index: 2 }),
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.json.ok, true);
+  assert.deepEqual(calls.removeNode, [2]);
+  assert.equal(calls.save.length, 0);
+  const missing = setup({ removeNode: async () => { throw new Error("node index is out of range"); } });
+  const bad = await call(missing.handler, {
+    method: "POST",
+    headers: { [PROXY_HEADER]: "1" },
+    body: JSON.stringify({ action: "deleteNode", index: 99 }),
+  });
+  assert.equal(bad.status, 400);
+  assert.match(bad.json.error, /out of range/);
 });
 
 test("save and test surface validation errors as 400", async () => {

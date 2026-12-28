@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { configPath, loadConfig, writeConfig, applySettingsPatch } from "./lib/config.js";
+import { configPath, loadConfig, writeConfig, applySettingsPatch, removeNodeAt } from "./lib/config.js";
 import { createEngine } from "./lib/engine.js";
 import { createFetchWrapper, extractRequestUrl, VlessProxyError } from "./lib/proxy-fetch.js";
 import { shouldBypassHost } from "./lib/bypass.js";
@@ -94,12 +94,22 @@ export function apply(ctx) {
     return publicState(cfg, engine.status());
   }
 
+  async function removeNode(index) {
+    const removed = Number(index);
+    const next = removeNodeAt(cfg, removed);
+    cfg = writeConfig(next, file);
+    info(`[vless-proxy] removed node #${removed}; remaining=${cfg.nodes.length}, selected=${cfg.selectedNode}, enabled=${cfg.enabled}`);
+    await scheduleApply();
+    return publicState(cfg, engine.status());
+  }
+
   const handler = createSettingsHandler({
     allowedHosts: localHostAllowlist(),
     getConfig: () => cfg,
     status: () => engine.status(),
     save,
     test: ({ node, probeUrl, mirror }) => engine.probe({ node, probeUrl, mirror }),
+    removeNode,
   });
 
   ctx.inject(["webServer"], function (webCtx) {

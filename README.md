@@ -57,10 +57,11 @@ dsh plugin --profile desktop add github:MISAO666/dsh-vless-proxy#<完整提交�
 ## 使用
 
 1. 打开 **设置 → VLESS API 代理**。
-2. 在 **VLESS 节点链接** 粘贴一行或多行 `vless://...` 分享链接。文本框不会回显已保存的节点；留空保存会保留现有节点，粘贴新内容则整体替换。
-3. 点击 **测试节点**：插件临时启动一个独立 Xray 进程，经所选节点访问测试地址，返回 HTTP 状态与耗时。测试不会保存配置。
-4. 勾选 **启用 VLESS API 代理**，选择节点，点击 **保存并应用**。
-5. 状态卡变为“VLESS 代理运行中”后，后续 DSH Host API 请求即通过所选节点。停用或卸载插件会恢复原始 `fetch` 并终止 Xray 子进程。
+2. 在 **新增 VLESS 节点** 粘贴一行或多行 `vless://...` 分享链接。保存时新节点会**增量追加**到已有列表，重复节点自动去重，旧节点不会被覆盖；输入框留空即可保留当前列表。
+3. 在 **节点管理** 查看所有已保存节点，并逐个删除。删除当前节点会自动切到相邻节点；删除最后一个节点会同时关闭代理。删除操作立即保存并重启/停止引擎。
+4. 点击 **测试节点**：插件临时启动一个独立 Xray 进程，经所选节点访问测试地址，返回 HTTP 状态与耗时。测试不会保存配置。
+5. 勾选 **启用 VLESS API 代理**，选择节点，点击 **保存并应用**。
+6. 状态卡变为“VLESS 代理运行中”后，后续 DSH Host API 请求即通过所选节点。停用或卸载插件会恢复原始 `fetch` 并终止 Xray 子进程。
 
 首次使用若本机没有缓存，状态卡会显示下载进度。下载使用独立于全局 `fetch` 的传输，不会绕回尚未启动的代理形成循环。
 
@@ -83,7 +84,7 @@ dsh plugin --profile desktop add github:MISAO666/dsh-vless-proxy#<完整提交�
 - Xray-core v26.12.22 已移除 TLS `allowInsecure` 和旧式 `settings.vnext` 配置。插件不会输出不安全的 `allowInsecure`；自签证书节点请用新版 `pcs` 固定证书（或使用受信任证书）。旧的 `vnext` 本地 Xray 不兼容。
 - 仅 TCP 类传输；不含 UDP、XTLS 旧 flow、KCP/QUIC、TUIC/Hysteria 等协议。未知/不支持的分享链接参数会在保存或测试前给出明确校验错误。
 - 不自动测速或故障转移；节点失效后由状态页的 **测试节点** 定位，切换节点并保存即可重启引擎。
-- 连接测试默认访问 `https://www.baidu.com/`，便于国内网络快速确认连通性，因此默认结果通常没有出口 IP。高级选项里改成 `https://www.cloudflare.com/cdn-cgi/trace` 可额外显示出口 IP（取决于网络可达性）。
+- 连接测试默认访问 `https://www.cloudflare.com/cdn-cgi/trace`，会经节点返回 HTTP 状态、延迟和出口 IP。部分节点会主动屏蔽百度/QQ 等国内目标，因此这些地址不适合作为通用测试目标；若节点屏蔽 Cloudflare，可在高级选项改成其他可访问的 HTTPS 地址。v0.1.0/v0.1.1 保存的旧默认百度地址会在升级后自动迁移到 Cloudflare，明确保存的自定义地址不会被覆盖。
 - 自动下载仅针对固定版本 `v26.12.22`；升级插件版本时需要重新下载对应内核。
 
 ## 配置与安全
@@ -92,11 +93,12 @@ dsh plugin --profile desktop add github:MISAO666/dsh-vless-proxy#<完整提交�
 
 | 字段 | 默认 | 说明 |
 |---|---|---|
+| `configVersion` | `2` | 配置结构版本，用于迁移旧默认值 |
 | `enabled` | `false` | 总开关；启用时至少需要一个有效节点 |
 | `selectedNode` | `0` | 节点数组下标 |
 | `nodes` | `[]` | 原始 `vless://` 链接（含凭据，只保存在本机配置） |
 | `bypassHosts` | 本机回环 + `.local` | 直连主机/后缀 |
-| `probeUrl` | `https://www.baidu.com/` | 测试节点访问的地址 |
+| `probeUrl` | `https://www.cloudflare.com/cdn-cgi/trace` | 测试节点访问的地址 |
 | `downloadMirror` | `https://gh-proxy.com/` | 下载加速源 URL 前缀；失败回退官方 GitHub |
 
 设置接口 `/_dsh/vless-proxy` 与 DSH 同源，带 Host 白名单、Origin 校验、自定义请求头防 CSRF、256 KiB 请求体上限和 `Cache-Control: no-store`。GET 只返回节点备注、地址、端口、传输类型；**不回传 UUID、REALITY 公钥、原始 URI**。引擎日志会脱敏 UUID 与公钥，只保留最近 60 行。
@@ -153,6 +155,8 @@ npm test
 本次交付实测（2026-12-28）：
 
 - `npm test`：全部单元与本地 VLESS 集成测试通过。
+- v0.2.0：默认测试地址改为 Cloudflare trace，并自动迁移旧版默认百度地址；REALITY 节点实测经默认测试返回 `HTTP 200` 和出口 IP。节点输入改为增量追加并去重；**节点管理** 可逐个删除，删除当前节点自动调整选择，删除最后一个节点自动停用代理。
+- 在运行中的 DSH Desktop 插件上实测：保留原有 `HK-IX` 节点后追加第二个 REALITY 节点得到 2 个节点；测试第二个节点返回 `HTTP 200`、延迟约 327 ms、出口 IP `142.91.102.220`；追加并删除临时第三节点后恢复为原来的两个节点。接口响应未回传任何 UUID、公钥或原始链接。
 - npm 官方源已发布 `dsh-vless-proxy@0.1.0`；在全新隔离 profile 中执行 `dsh plugin --profile vless-npm-install-test add dsh-vless-proxy@0.1.0 --registry=https://registry.npmjs.org` 安装成功，依赖为 `0.1.0`，bundle 自动加入 `dsh.profile.bundles`，Host 入口可正常导入，安装副本不包含 `vendor/`、`tests/` 或内核二进制。
 - 在禁用 Git 全局配置和凭据助手的隔离环境中，对全新 DSH profile 执行 `dsh plugin --profile vless-git-install-test add github:MISAO666/dsh-vless-proxy`，已从公开 GitHub 仓库匿名安装成功；profile 依赖记录为 `github:MISAO666/dsh-vless-proxy`，锁文件固定到 GitHub codeload 的 `main` 提交，bundle 自动加入 `dsh.profile.bundles`。安装副本包含 `client.js`、`lib/` 和运行时依赖，不包含内核二进制。
 - 生产下载函数通过 `gh-proxy.com` 下载 17,059,899 字节 ZIP，SHA-256 与官方发布元数据一致，解压出 36,195,328 字节 `xray.exe`。

@@ -50,18 +50,27 @@ window.__ModuleLoader__.load({
       enableHint: "关闭或卸载插件后会恢复直连并停止 Xray-core。",
       nodeSelect: "当前使用的节点",
       nodeSelectHint: "切换节点后点击“保存并应用”，引擎会重启到新节点。",
-      nodeSelectNewHint: "粘贴新节点后，保存时将整体替换已保存列表并默认选择第一行。",
+      nodeSelectNewHint: "粘贴的新节点保存后会追加到已保存列表；保存后可在上方选择要使用的节点。",
       selectNoneHint: "保存节点后可在这里切换；第一行会默认启用。",
-      nodesSaved: "已保存 {count} 个节点。文本框留空会保留这些节点；粘贴新内容会整体替换。",
+      nodesSaved: "已保存 {count} 个节点。输入框留空即可保留；粘贴新链接会增量追加，不会覆盖旧节点。",
       nodesNone: "尚未保存节点。请在下方粘贴至少一行 vless:// 分享链接。",
-      nodesTextLabel: "VLESS 节点链接",
-      nodesTextHint: "每行一个 vless:// 链接。支持 TCP、WebSocket、gRPC、HTTPUpgrade、XHTTP，以及 TLS / REALITY。",
+      nodesTextLabel: "新增 VLESS 节点",
+      nodesTextHint: "每行一个 vless:// 链接，保存时追加到节点列表；重复节点会自动去重。支持 TCP、WebSocket、gRPC、HTTPUpgrade、XHTTP，以及 TLS / REALITY。",
       nodesPlaceholder: "vless://UUID@服务器地址:端口?security=reality&sni=...&pbk=...&sid=...&flow=xtls-rprx-vision#节点名称",
+      nodeManagerTitle: "节点管理",
+      nodeManagerHint: "删除只移除对应节点；若删除的是当前节点会自动切换到相邻节点，删除最后一个节点会同时关闭代理。",
+      nodeActiveTag: "当前使用",
+      deleteNode: "删除",
+      confirmDelete: "确认删除",
+      cancel: "取消",
+      deleting: "正在删除…",
+      nodeDeleted: "节点已删除。",
+      deleteFailed: "删除节点失败：{error}",
       advanced: "高级选项",
       bypassLabel: "直连绕过列表",
       bypassHint: "每行或逗号分隔。支持主机名、域名后缀（如 example.com 或 .internal）和 IP；本机地址默认绕过。",
       probeUrlLabel: "连通性测试地址",
-      probeUrlHint: "“测试节点”会经所选节点访问该地址并显示延迟。默认百度便于国内网络测试；改为 Cloudflare trace 地址还可显示出口 IP。",
+      probeUrlHint: "“测试节点”会经所选节点访问该地址并显示延迟。默认 Cloudflare trace 还会显示出口 IP；若节点屏蔽该域名，可改成其他 HTTPS 地址。",
       mirrorLabel: "内核下载加速源",
       mirrorHint: "默认 https://gh-proxy.com/ 。加速源失败时会自动尝试官方 GitHub；下载后始终校验 SHA-256。",
       save: "保存并应用",
@@ -120,18 +129,27 @@ window.__ModuleLoader__.load({
       enableHint: "Disabling or unloading the plugin restores direct fetch and stops Xray-core.",
       nodeSelect: "Active node",
       nodeSelectHint: "Pick a node, then Save and apply. The engine restarts on the new node.",
-      nodeSelectNewHint: "New links replace the saved list when you save; the first line becomes active.",
+      nodeSelectNewHint: "New links are appended to the saved list when you save; choose the active node above afterwards.",
       selectNoneHint: "Save a node to switch here; the first line becomes active by default.",
-      nodesSaved: "{count} saved node(s). Leave the box empty to keep them; pasting text replaces the whole list.",
+      nodesSaved: "{count} saved node(s). Leave the box empty to keep them; pasted links are appended incrementally and never replace existing nodes.",
       nodesNone: "No saved nodes yet. Paste at least one vless:// share link below.",
-      nodesTextLabel: "VLESS node links",
-      nodesTextHint: "One vless:// link per line. Supports TCP, WebSocket, gRPC, HTTPUpgrade, XHTTP, and TLS / REALITY.",
+      nodesTextLabel: "Add VLESS nodes",
+      nodesTextHint: "One vless:// link per line; saved links are appended and duplicates are ignored. Supports TCP, WebSocket, gRPC, HTTPUpgrade, XHTTP, and TLS / REALITY.",
       nodesPlaceholder: "vless://UUID@server:port?security=reality&sni=...&pbk=...&sid=...&flow=xtls-rprx-vision#Node name",
+      nodeManagerTitle: "Node management",
+      nodeManagerHint: "Delete removes only that node. Deleting the active node selects a neighbour; deleting the last node also disables the proxy.",
+      nodeActiveTag: "Active",
+      deleteNode: "Delete",
+      confirmDelete: "Confirm delete",
+      cancel: "Cancel",
+      deleting: "Deleting…",
+      nodeDeleted: "Node deleted.",
+      deleteFailed: "Could not delete node: {error}",
       advanced: "Advanced options",
       bypassLabel: "Direct bypass list",
       bypassHint: "One per line or comma separated. Hostnames, domain suffixes (example.com or .internal), and IPs; loopback is bypassed by default.",
       probeUrlLabel: "Connectivity test URL",
-      probeUrlHint: "Test node fetches this URL through the selected node and reports latency. Baidu is the default for reliable testing in China; a Cloudflare trace URL also reports the exit IP.",
+      probeUrlHint: "Test node fetches this URL through the selected node and reports latency. The default Cloudflare trace also reports the exit IP; change it to another HTTPS URL if your node blocks that host.",
       mirrorLabel: "Engine download mirror",
       mirrorHint: "Defaults to https://gh-proxy.com/ . If the mirror fails, official GitHub is tried automatically; downloads are always SHA-256 verified.",
       save: "Save and apply",
@@ -205,6 +223,20 @@ window.__ModuleLoader__.load({
       ".vlx-btn.primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}",
       ".vlx-btn.primary:hover:not(:disabled){color:var(--dsw-alias-bg-base);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 88%,var(--dsw-alias-label-primary))}",
       ".vlx-btn:disabled{opacity:.5;cursor:not-allowed}",
+      ".vlx-btn.small{height:28px;padding:0 10px;font-size:11.5px;border-radius:8px}",
+      ".vlx-btn.danger{color:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 45%,var(--dsw-alias-border-l2))}",
+      ".vlx-btn.danger:hover:not(:disabled){color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 10%,transparent)}",
+      ".vlx-node-manager{display:flex;flex-direction:column;gap:8px}",
+      ".vlx-manager-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}",
+      ".vlx-manager-title{font-size:12.5px;font-weight:650;color:var(--dsw-alias-label-primary)}",
+      ".vlx-node-list{display:flex;flex-direction:column;gap:6px}",
+      ".vlx-node-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-base)}",
+      ".vlx-node-row.active{border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 55%,var(--dsw-alias-border-l2));background:color-mix(in srgb,var(--dsw-alias-brand-primary) 6%,var(--dsw-alias-bg-base))}",
+      ".vlx-node-main{min-width:0;display:flex;flex-direction:column;gap:2px}",
+      ".vlx-node-name{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:600;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere}",
+      ".vlx-node-tag{display:inline-flex;align-items:center;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:600;color:var(--dsw-alias-brand-primary);background:color-mix(in srgb,var(--dsw-alias-brand-primary) 12%,transparent)}",
+      ".vlx-node-meta{font-size:11px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;font-family:var(--dsw-font-mono,ui-monospace,'Cascadia Code',Consolas,monospace)}",
+      ".vlx-node-actions{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end;align-items:center}",
       ".vlx-advanced{border-top:1px solid var(--dsw-alias-border-l2);padding-top:12px}",
       ".vlx-advanced summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--dsw-alias-label-secondary);user-select:none}",
       ".vlx-advanced summary:hover{color:var(--dsw-alias-label-primary)}",
@@ -215,7 +247,7 @@ window.__ModuleLoader__.load({
       ".vlx-details .vlx-log{margin-top:9px}",
       ".vlx-foot{display:flex;flex-direction:column;gap:5px;padding:0 2px;color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:1.65}",
       ".vlx-foot b{color:var(--dsw-alias-label-primary);font-weight:600}",
-      "@media(max-width:560px){.vlx-card{padding:13px}.vlx-title{font-size:18px}.vlx-actions .vlx-btn{flex:1 1 auto}}",
+      "@media(max-width:560px){.vlx-card{padding:13px}.vlx-title{font-size:18px}.vlx-actions .vlx-btn{flex:1 1 auto}.vlx-node-row{flex-direction:column;align-items:stretch}.vlx-node-actions{justify-content:flex-start}}",
     ].join("");
 
     function format(template, vars) {
@@ -262,13 +294,14 @@ window.__ModuleLoader__.load({
       const [form, setForm] = useState({
         enabled: false, selectedNode: 0, nodesText: "",
         bypassHosts: "localhost, 127.0.0.1, ::1, [::1], .local",
-        probeUrl: "https://www.baidu.com/",
+        probeUrl: "https://www.cloudflare.com/cdn-cgi/trace",
         downloadMirror: "https://gh-proxy.com/",
       });
       const [server, setServer] = useState({ loaded: false, error: "", data: null });
       const [busy, setBusy] = useState("");
       const [feedback, setFeedback] = useState(null);
       const [probe, setProbe] = useState({ running: false, result: null, error: "" });
+      const [deleteTarget, setDeleteTarget] = useState(null);
       const aliveRef = React.useRef(true);
       const probeSeqRef = React.useRef(0);
 
@@ -285,7 +318,7 @@ window.__ModuleLoader__.load({
           selectedNode: Number(value.selectedNode) || 0,
           nodesText: "",
           bypassHosts: Array.isArray(value.bypassHosts) ? value.bypassHosts.join(", ") : "",
-          probeUrl: value.probeUrl || "https://www.baidu.com/",
+          probeUrl: value.probeUrl || "https://www.cloudflare.com/cdn-cgi/trace",
           downloadMirror: value.downloadMirror || "https://gh-proxy.com/",
         });
       }
@@ -320,10 +353,11 @@ window.__ModuleLoader__.load({
       const core = engine.core || { phase: "missing", version: "v26.12.22" };
       const draftNodes = form.nodesText.trim() !== "";
       const selected = Number.isInteger(Number(form.selectedNode)) ? Number(form.selectedNode) : 0;
-      const locked = busy === "save" || probe.running;
+      const locked = Boolean(busy) || probe.running;
 
       function update(field, value) {
         resetProbe();
+        setDeleteTarget(null);
         setForm((old) => ({ ...old, [field]: value }));
         setFeedback(null);
       }
@@ -331,6 +365,7 @@ window.__ModuleLoader__.load({
       async function save() {
         if (busy || probe.running) return;
         resetProbe();
+        setDeleteTarget(null);
         setBusy("save");
         setFeedback(null);
         try {
@@ -360,7 +395,8 @@ window.__ModuleLoader__.load({
       }
 
       async function testNode() {
-        if (probe.running) return;
+        if (probe.running || busy) return;
+        setDeleteTarget(null);
         const seq = probeSeqRef.current + 1;
         probeSeqRef.current = seq;
         setProbe({ running: true, result: null, error: "" });
@@ -387,8 +423,9 @@ window.__ModuleLoader__.load({
       }
 
       async function reload() {
-        if (busy) return;
+        if (busy || probe.running) return;
         resetProbe();
+        setDeleteTarget(null);
         setBusy("load");
         try {
           const next = await requestJson(API, { method: "GET", cache: "no-store" });
@@ -398,6 +435,33 @@ window.__ModuleLoader__.load({
           setFeedback(null);
         } catch (error) {
           if (aliveRef.current) setFeedback({ kind: "err", text: format(t("loadFailed"), { error: String((error && error.message) || error) }) });
+        } finally {
+          if (aliveRef.current) setBusy("");
+        }
+      }
+
+      async function deleteNode(index) {
+        if (busy || probe.running) return;
+        resetProbe();
+        setBusy("delete");
+        setFeedback(null);
+        try {
+          const next = await requestJson(API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", [HEADER]: "1" },
+            body: JSON.stringify({ action: "deleteNode", index }),
+          });
+          if (!aliveRef.current) return;
+          setServer({ loaded: true, error: "", data: next });
+          setForm((old) => ({
+            ...old,
+            enabled: Boolean(next.value && next.value.enabled),
+            selectedNode: Number(next.value && next.value.selectedNode) || 0,
+          }));
+          setDeleteTarget(null);
+          setFeedback({ kind: "ok", text: t("nodeDeleted") });
+        } catch (error) {
+          if (aliveRef.current) setFeedback({ kind: "err", text: format(t("deleteFailed"), { error: String((error && error.message) || error) }) });
         } finally {
           if (aliveRef.current) setBusy("");
         }
@@ -500,6 +564,37 @@ window.__ModuleLoader__.load({
                     ),
                     h("div", { className: "vlx-hint" }, draftNodes ? t("nodeSelectNewHint") : nodes.length > 0 ? t("nodeSelectHint") : t("selectNoneHint"))
                   ),
+                  nodes.length > 0
+                    ? h("div", { className: "vlx-node-manager" },
+                      h("div", { className: "vlx-manager-head" },
+                        h("span", { className: "vlx-manager-title" }, t("nodeManagerTitle"))
+                      ),
+                      h("div", { className: "vlx-node-list" },
+                        nodes.map((node) => {
+                          const isActive = node.index === (Number(data && data.value ? data.value.selectedNode : 0) || 0);
+                          const confirming = deleteTarget === node.index;
+                          return h("div", { key: `${node.index}-${node.endpoint}`, className: `vlx-node-row${isActive ? " active" : ""}` },
+                            h("div", { className: "vlx-node-main" },
+                              h("div", { className: "vlx-node-name" },
+                                node.remark,
+                                isActive ? h("span", { className: "vlx-node-tag" }, t("nodeActiveTag")) : null
+                              ),
+                              h("div", { className: "vlx-node-meta" }, `${node.endpoint} · ${node.security}/${node.network}${node.flow ? ` · ${node.flow}` : ""}`)
+                            ),
+                            h("div", { className: "vlx-node-actions" },
+                              confirming
+                                ? h(React.Fragment, null,
+                                  h("button", { type: "button", className: "vlx-btn small", disabled: locked, onClick: () => setDeleteTarget(null) }, t("cancel")),
+                                  h("button", { type: "button", className: "vlx-btn small danger", disabled: locked, onClick: () => deleteNode(node.index) }, busy === "delete" ? t("deleting") : t("confirmDelete"))
+                                )
+                                : h("button", { type: "button", className: "vlx-btn small danger", disabled: locked, onClick: () => { setDeleteTarget(node.index); setFeedback(null); } }, t("deleteNode"))
+                            )
+                          );
+                        })
+                      ),
+                      h("div", { className: "vlx-hint" }, t("nodeManagerHint"))
+                    )
+                    : null,
                   h("div", { className: "vlx-field" },
                     h("label", { className: "vlx-label", htmlFor: "vlx-nodes" }, t("nodesTextLabel")),
                     h("textarea", {
@@ -509,7 +604,8 @@ window.__ModuleLoader__.load({
                       onChange: (event) => {
                         const value = event.target.value;
                         resetProbe();
-                        setForm((old) => ({ ...old, nodesText: value, ...(value.trim() !== "" ? { selectedNode: 0 } : {}) }));
+                        setDeleteTarget(null);
+                        setForm((old) => ({ ...old, nodesText: value }));
                         setFeedback(null);
                       },
                     }),
@@ -538,7 +634,7 @@ window.__ModuleLoader__.load({
                   ),
                   h("div", { className: "vlx-actions" },
                     h("button", { type: "button", className: "vlx-btn primary", disabled: Boolean(busy) || probe.running, onClick: save }, busy === "save" ? t("saving") : t("save")),
-                    h("button", { type: "button", className: "vlx-btn", disabled: probe.running || busy === "save", onClick: testNode }, probe.running ? t("testing") : t("test")),
+                    h("button", { type: "button", className: "vlx-btn", disabled: Boolean(busy) || probe.running, onClick: testNode }, probe.running ? t("testing") : t("test")),
                     h("button", { type: "button", className: "vlx-btn", disabled: Boolean(busy) || probe.running, onClick: reload }, t("reload"))
                   ),
                   feedback ? h("div", { className: `vlx-alert ${feedback.kind}`, role: feedback.kind === "err" ? "alert" : "status" }, feedback.text) : null,
